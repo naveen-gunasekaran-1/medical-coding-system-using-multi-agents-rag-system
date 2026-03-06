@@ -1,0 +1,35 @@
+version: '3.8'
+services:
+  web:
+    build: .
+    container_name: medical-coding-service
+    ports:
+      - '8000:8000'
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+    environment:
+      - USE_CHROMA=true
+      - PREFERRED_VECTORSTORE=chroma
+      - CHROMA_PERSIST_DIR=/app/data/indexes/chroma
+      - MODEL_PATH=/app/models/mistral-7b
+    depends_on:
+      - redis
+  ingest:
+    build:
+      context: ../
+      dockerfile: Dockerfile.ingest
+    container_name: medical-coding-ingest
+    volumes:
+      - /Users/naveengunasekaran/Desktop/PROJECTs/medical-coding-rag/data:/app/data:rw
+      - /Users/naveengunasekaran/Desktop/PROJECTs/medical-coding-rag/models:/app/models:ro
+    environment:
+      - MODEL_PATH=/app/models/mistral-7b
+      - CHROMA_PERSIST_DIR=/app/data/indexes/chroma
+      - FAISS_PERSIST_DIR=/app/data/indexes/faiss
+    command: ["python", "-m", "medical_coding_service.app.rag.ingest", "--build-index"]
+  redis:
+    image: redis:7
+    container_name: medical-coding-redis
+    ports:
+      - '6379:6379'

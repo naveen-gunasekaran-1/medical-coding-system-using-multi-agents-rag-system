@@ -1,0 +1,26 @@
+services:
+  ingest:
+    build:
+      context: ./medical_coding_service
+      dockerfile: ./Dockerfile.ingest
+    volumes:
+      - ./data:/app/data
+      - ./medical_coding_service/medical_coding_service:/app/medical_coding_service
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: ["python", "-m", "medical_coding_service.app.rag.ingest", "--build-index"]
+
+  app:
+    build:
+      context: ./medical_coding_service
+      dockerfile: ./Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./medical_coding_service/medical_coding_service:/app/medical_coding_service
+    environment:
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      - ingest
+    command: ["uvicorn", "medical_coding_service.app.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Coding Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: black;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+            max-height: 700px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 20px 20px 0 0;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message.user {
+            align-items: flex-end;
+        }
+
+        .message.assistant {
+            align-items: flex-start;
+        }
+
+        .message-content {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            border: 1px solid #e0e0e0;
+            color: #333;
+        }
+
+        .code-result {
+            margin-top: 10px;
+            padding: 12px;
+            background: #f1f3f4;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .code-item {
+            margin: 8px 0;
+            padding: 8px;
+            background: white;
+            border-left: 3px solid #667eea;
+            border-radius: 4px;
+        }
+
+        .code-item strong {
+            color: #667eea;
+        }
+
+        .input-container {
+            padding: 20px;
+            border-top: 1px solid #e0e0e0;
+            background: white;
+            border-radius: 0 0 20px 20px;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+
+        textarea {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .timestamp {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+            margin-left: 4px;
+        }
+
+        .example-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .example-btn {
+            padding: 6px 12px;
+            background: #f1f3f4;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .example-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 10px;
+            border-radius: 8px;
+            border-left: 3px solid #c33;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 Medical Coding Assistant</h1>
+            <p>Powered by AI & ICD-10 RAG</p>
+        </div>
+
+        <div class="chat-container" id="chatContainer">
+            <div class="message assistant">
+                <div class="message-content">
+                    Hello! I'm your Medical Coding Assistant. Enter a clinical note below, and I'll help you identify the relevant ICD-10-CM diagnosis codes and ICD-10-PCS procedure codes.
+                </div>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="example-buttons">
+                <button class="example-btn" onclick="setExample('Patient presents with acute myocardial infarction of the anterior wall. Underwent coronary artery bypass grafting.')">Example 1: MI + CABG</button>
+                <button class="example-btn" onclick="setExample('Type 2 diabetes mellitus with diabetic nephropathy. Patient requires hemodialysis.')">Example 2: Diabetes</button>
+                <button class="example-btn" onclick="setExample('Acute appendicitis. Laparoscopic appendectomy performed.')">Example 3: Appendicitis</button>
+            </div>
+            <div class="input-wrapper">
+                <textarea 
+                    id="clinicalNote" 
+                    rows="3" 
+                    placeholder="Enter clinical note here..."
+                    onkeydown="if(event.key==='Enter' && event.ctrlKey) submitNote()"
+                ></textarea>
+                <button onclick="submitNote()" id="submitBtn">
+                    Send
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+
+        function setExample(text) {
+            document.getElementById('clinicalNote').value = text;
+        }
+
+        function addMessage(text, isUser = false) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'assistant'}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.innerHTML = text;
+            
+            const timestamp = document.createElement('div');
+            timestamp.className = 'timestamp';
+            timestamp.textContent = new Date().toLocaleTimeString();
+            
+            messageDiv.appendChild(contentDiv);
+            messageDiv.appendChild(timestamp);
+            chatContainer.appendChild(messageDiv);
+            
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function formatCodeResults(data) {
+            let html = '<div class="code-result">';
+            
+            // Diagnosis codes
+            if (data.diagnosis_codes && data.diagnosis_codes.length > 0) {
+                html += '<strong>📋 Diagnosis Codes (ICD-10-CM):</strong>';
+                data.diagnosis_codes.forEach(code => {
+                    html += `
+                        <div class="code-item">
+                            <strong>${code.code}</strong> - ${code.description || 'N/A'}
+                            <br><small>Confidence: ${(code.confidence * 100).toFixed(1)}%</small>
+                        </div>
+                    `;
+                });
+            }
+            
+            // Procedure codes
+            if (data.procedure_codes && data.procedure_codes.length > 0) {
+                html += '<strong style="margin-top: 12px; display: block;">⚕️ Procedure Codes (ICD-10-PCS):</strong>';
+                data.procedure_codes.forEach(code => {
+                    html += `
+                        <div class="code-item">
+                            <strong>${code.code || code}</strong> - ${code.description || ''}
+                        </div>
+                    `;
+                });
+            }
+            
+            // Execution time
+            if (data.execution_time) {
+                html += `<div style="margin-top: 10px; font-size: 12px; color: #666;">
+                    ⚡ Processed in ${data.execution_time.toFixed(2)}s
+                </div>`;
+            }
+            
+            html += '</div>';
+            return html;
+        }
+
+        async function submitNote() {
+            const noteInput = document.getElementById('clinicalNote');
+            const submitBtn = document.getElementById('submitBtn');
+            const note = noteInput.value.trim();
+            
+            if (!note) {
+                alert('Please enter a clinical note');
+                return;
+            }
+            
+            // Add user message
+            addMessage(note, true);
+            noteInput.value = '';
+            
+            // Disable button and show loading
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="loading"></span>';
+            
+            // Add loading message
+            addMessage('Analyzing clinical note and retrieving ICD codes...');
+            
+            try {
+                const response = await fetch(`${API_URL}/predict`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        clinical_note: note
+                    })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'API request failed');
+                }
+                
+                const data = await response.json();
+                
+                // Remove loading message
+                const chatContainer = document.getElementById('chatContainer');
+                chatContainer.removeChild(chatContainer.lastChild);
+                
+                // Add result
+                addMessage(formatCodeResults(data));
+                
+            } catch (error) {
+                // Remove loading message
+                const chatContainer = document.getElementById('chatContainer');
+                chatContainer.removeChild(chatContainer.lastChild);
+                
+                // Add error message
+                addMessage(`<div class="error-message">❌ Error: ${error.message}</div>`);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Send';
+            }
+        }
+
+        // Check API health on load
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                const data = await response.json();
+                console.log('API Health:', data);
+            } catch (error) {
+                console.error('API is not reachable:', error);
+                addMessage('<div class="error-message">⚠️ Warning: Cannot connect to the API server. Please make sure the server is running on http://localhost:8000</div>');
+            }
+        }
+
+        checkHealth();
+    </script>
+</body>
+</html>

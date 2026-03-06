@@ -1,0 +1,8 @@
+FROM python:3.10-slim
+WORKDIR /app
+COPY requirements.txt /app/
+RUN pip install --upgrade pip && pip install --no-cache-dir --default-timeout=1000 --retries 3 -r requirements.txt
+COPY . /app
+ENV PYTHONUNBUFFERED=1
+# Default command is to run the ingestion script; docker-compose will override as needed
+CMD ["python", "-m", "medical_coding_service.app.rag.ingest", "--build-index"]

@@ -1,0 +1,15 @@
+icd_backup_before_cleanup.tar.gz
+.DS_Store
+
+# Python cache artifacts
+__pycache__/
+**/__pycache__/
+*.py[cod]
+
+# Environment and generated artifacts
+medical_coding_service/.env
+data/indexes/
+medical_coding_service/data/indexes/
+
+# Large source documents (kept local)
+data/**/*.pdf
